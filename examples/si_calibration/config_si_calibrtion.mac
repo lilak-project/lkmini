@@ -1,0 +1,31 @@
+# si calibration parameters for LKSiCalibration
+#
+print_event_peroid      2000
+bnn_energy              200,0,5000
+bnn_position            200,-1.2,1.2
+sigma_range_for_gating  7
+expected_e_resolution   0.025
+
+#energy_parameter_file
+#position_parameter_file
+
+num_detector_types  2
+type_0/idname   0 X6
+type_0/ohmic    standard  4 height # ohmic    information: [type: standard/resistive] [numStrips] [segmented direction: width/height]
+type_0/junction resistive 8 weight # junction information: [type: standard/resistive] [numStrips] [segmented direction: width/height]
+type_0/size     40.3 75 1 # size of the silicon active volume in mm [width] [height] [thickness]
+type_1/idname   1 CSD
+type_1/ohmic    standard 1 height # ohmic    information: [type: standard/resistive] [numStrips] [segmented direction: width/height]
+type_1/junction standard 8 weight # junction information: [type: standard/resistive] [numStrips] [segmented direction: width/height]
+type_1/size     39.68 74 1 # size of the silicon active volume in mm [width] [height] [thickness]
+
+num_detectors 1
+det_0   28 X6 
+det_1   30 X6 
+
+num_calibration_sources 2
+source_0    a_241Am 5.486
+source_1    a_148Gd 3.1822
+
+#include_detector_list # list of detector numbers to exclude from the analysis, Only one of include_detector_list, exclude_detector_list can be used
+#exclude_detector_list # list of detector numbers to exclude from the analysis, Only one of include_detector_list, exclude_detector_list can be used
