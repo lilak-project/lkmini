@@ -22,7 +22,7 @@ class LKDrawingGroup : public TObjArray
         int fDivX = 0;
         int fDivY = 0;
         int fGroupLevel = 0;
-        bool fIsGroupGroup = false;
+        bool fIsGroupGroup = true;
         TString fParentName;
         TString fFileName; //
         TString fGlobalOption;
@@ -36,7 +36,7 @@ class LKDrawingGroup : public TObjArray
         LKParameterContainer *fPar = nullptr; //!
 
     private:
-        bool ConfigureCanvas();
+        bool ConfigureCanvas(TString option);
         bool CheckIsGroupGroup(bool add=false);
         bool CheckIsDrawingGroup(bool add=false);
 

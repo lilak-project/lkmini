@@ -3,3 +3,9 @@ build/
 data/
 summary/
 figures/
+.DS_Store
+*.root
+*.png
+*.pdf
+*.eps
+*.txt

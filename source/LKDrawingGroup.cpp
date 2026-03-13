@@ -67,9 +67,10 @@ void LKDrawingGroup::Draw(Option_t *option)
 {
     TString optionString(option);
     optionString.ToLower();
+    bool debug_draw = LKMisc::CheckOption(optionString,"debug_draw");
+    if (debug_draw) lk_note << "[Group-Draw]" << endl;
 
     auto numDrawings = GetEntries();
-
 
     bool usingDataViewer = false;
     if (fViewer!=nullptr)
@@ -81,6 +82,8 @@ void LKDrawingGroup::Draw(Option_t *option)
     bool drawGroup = true;
     if (usingDataViewer)
     {
+        if (debug_draw) lk_note << "    Using data viewer" << endl;
+
         drawGroup = false;
         if (fViewer==nullptr) {
             fViewer = new LKDataViewer(this);
@@ -98,6 +101,7 @@ void LKDrawingGroup::Draw(Option_t *option)
         if (CheckIsGroupGroup())
         {
             auto numSub = GetEntries();
+            if (debug_draw) lk_note << "    Is group-group containing " << numSub << " groups" << endl;
             for (auto iSub=0; iSub<numSub; ++iSub) {
                 auto sub = (LKDrawingGroup*) At(iSub);
                 sub -> AppenGlobalOption(fGlobalOption);
@@ -106,9 +110,10 @@ void LKDrawingGroup::Draw(Option_t *option)
         }
         else
         {
+            if (debug_draw) lk_note << "    Is drawing-group containing " << numDrawings << " drawings" << endl;
             if (numDrawings>0)
             {
-                ConfigureCanvas();
+                ConfigureCanvas(optionString);
                 if (numDrawings==1) {
                     auto drawing = (LKDrawing*) At(0);
                     drawing -> SetCanvas(fCvs);
@@ -395,10 +400,13 @@ void LKDrawingGroup::Print(Option_t *opt) const
         lk_info << GetNumAllDrawings() << " drawings in total" << endl;
 }
 
-bool LKDrawingGroup::ConfigureCanvas()
+bool LKDrawingGroup::ConfigureCanvas(TString option)
 {
+    bool debug_draw = LKMisc::CheckOption(option,"debug_draw");
+
     auto numDrawings = GetEntries();
     int numDrawingsChange = numDrawings - fDivX*fDivY;
+    if (debug_draw) lk_note << "[Canvas] Configuring canvas with " << numDrawings << " drawings" << endl;
 
     int dXCvs = fDXCvs;
     int dYCvs = fDYCvs;
@@ -504,8 +512,11 @@ bool LKDrawingGroup::ConfigureCanvas()
     double cvs_r = LKMisc::FindOptionDouble(fGlobalOption,"cvs_r",-1);
     if (cvs_r>0) resize_factor = cvs_r;
 
+    if (debug_draw) lk_note << "    Size = " << fDXCvs << " x " << fDYCvs << " resize_factor = " << resize_factor << endl;
+
     if (fCvs==nullptr)
     {
+        if (debug_draw) lk_note << "    New canvas " << (fFixCvsSize?"(fixed size)":Form("(resize=%f)",resize_factor)) << endl;
         if (!fFixCvsSize)
             fCvs = LKPainter::GetPainter() -> CanvasResize(Form("c%s",fName.Data()), fDXCvs, fDYCvs, resize_factor);
         else
@@ -513,6 +524,7 @@ bool LKDrawingGroup::ConfigureCanvas()
     }
     else if (!(fCvs->GetWw()==fDXCvs && fCvs->GetWh()==fDYCvs))
     {
+        if (debug_draw) lk_note << "    Resizing canvas " << (fFixCvsSize?"(fixed size)":Form("(resize=%f)",resize_factor)) << endl;
         if (!fFixCvsSize)
             fCvs = LKPainter::GetPainter() -> CanvasResize(fCvs, fDXCvs, fDYCvs, resize_factor);
         else {
@@ -525,6 +537,7 @@ bool LKDrawingGroup::ConfigureCanvas()
 
     fDXCvs = fCvs -> GetWw();
     fDYCvs = fCvs -> GetWh();
+    if (debug_draw) lk_note << "    Created canvas size = " << fDXCvs << " x " << fDYCvs << endl;
 
     if (fPadArray!=nullptr && numDrawingsChange<=0)
     {
@@ -558,6 +571,7 @@ bool LKDrawingGroup::ConfigureCanvas()
         while ((obj=next())) {
             delete obj;
         }
+        if (debug_draw) lk_note << "    Divide canvas = " << fDivX << " x " << fDivY << endl;
         DividePad(fCvs,fDivX, fDivY, 0.001, 0.001);
     }
 

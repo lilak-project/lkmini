@@ -369,12 +369,12 @@ void LKDrawing::MakeLegend(bool remake)
 
         if (obj->InheritsFrom(TH1::Class()) || obj->InheritsFrom(TGraph::Class()) || obj->InheritsFrom(TF1::Class()))
         {
-            if (debug_draw) lk_note << "legend-entry: [" << obj->ClassName() << "] | " << title << " | " << drawOption << " -> " << legendOption << endl;
+            if (debug_draw) lk_note << "    " << "legend-entry: [" << obj->ClassName() << "] | " << title << " | " << drawOption << " -> " << legendOption << endl;
             fLegend -> AddEntry(obj,title,legendOption);
         }
         if (TString(obj->ClassName())=="TObject")
         {
-            if (debug_draw) lk_note << "legend-entry : [Line] | " << title << " | " << drawOption << " -> " << legendOption << endl;
+            if (debug_draw) lk_note << "    " << "legend-entry : [Line] | " << title << " | " << drawOption << " -> " << legendOption << endl;
             fLegend -> AddEntry((TObject*)0,title,"");
         }
     }
@@ -406,7 +406,7 @@ void LKDrawing::Draw(Option_t *option)
 
     if (skip_draw) {
         if (debug_draw)
-            lk_note << "Skipping because of SetDraw(false) option" << endl;
+            lk_note << "    " << "Skipping because of SetDraw(false) option" << endl;
         return;
     }
 
@@ -441,43 +441,43 @@ void LKDrawing::Draw(Option_t *option)
     //fRM -> Start(3);
 
     if (debug_draw)
-        lk_note << "Draw option: " << ops << endl;
+        lk_note << "    " << "Draw option: " << ops << endl;
 
     if (numObjects==0) {
         lk_warning << "empty drawing" << endl;
         //fRM -> StopAll();
         return;
     }
-    if (debug_draw) lk_note << "Number of objects in draiwng: " << numObjects << endl;
+    if (debug_draw) lk_note << "    " << "Number of objects in draiwng: " << numObjects << endl;
     //fRM -> Stop(3);
 
     //fRM -> Start(4);
     if (fCvs==nullptr) {
         int dx = FindOptionInt("cvs_w # canvas width",-1);
         int dy = FindOptionInt("cvs_h # canvas height",-1);
-        if (debug_draw) lk_note << "dx, dy: " << dx << ", " << dy << endl;
+        if (debug_draw) lk_note << "    " << "dx, dy: " << dx << ", " << dy << endl;
         if (dx<0||dy<0) {
             fCvs = LKPainter::GetPainter() -> Canvas(Form("cvs_%s",fName.Data()));
         }
         else {
             double resize_factor = LKMisc::FindOptionDouble(fGlobalOption,"cvs_r # resize canvas in ratio (max 1)",-1);
             if (resize_factor>0) {
-                if (debug_draw) lk_note << "Resize canvas " << dx << " " << dy << " " << resize_factor << endl;
+                if (debug_draw) lk_note << "    " << "Resize canvas " << dx << " " << dy << " " << resize_factor << endl;
                 fCvs = LKPainter::GetPainter() -> CanvasResize(Form("cvs_%s",fName.Data()),dx,dy,resize_factor);
             }
             else {
-                if (debug_draw) lk_note << "New canvas " << dx << " " << dy << endl;
+                if (debug_draw) lk_note << "    " << "New canvas " << dx << " " << dy << endl;
                 fCvs = LKPainter::GetPainter() -> CanvasSize(Form("cvs_%s",fName.Data()),dx,dy);
             }
         }
         if (debug_draw)
-            lk_note << fCvs->GetName() << " " << fCvs->GetTitle() << " " << fCvs->GetWw() << " " << fCvs->GetWh() << endl;
+            lk_note << "    " << fCvs->GetName() << " " << fCvs->GetTitle() << " " << fCvs->GetWw() << " " << fCvs->GetWh() << endl;
     }
     //fRM -> Stop(4);
 
     //fRM -> Start(5);
     bool optimize_legend_position = (CheckOption("legend_below_stats # put legend below the stats-box") || CheckOption("legend_corner # put legend at the pad corner 0(tr),1(tl),2(bl),3(br)"));
-    if (debug_draw) lk_note << "Optimize legend position?: " << optimize_legend_position << endl;
+    if (debug_draw) lk_note << "    " << "Optimize legend position?: " << optimize_legend_position << endl;
 
     bool merge_pvtt_stats = CheckOption("merge_pvtt_stats");
     vector<TPaveText*> listOfPaveTexts;
@@ -488,7 +488,7 @@ void LKDrawing::Draw(Option_t *option)
     int maxHistCC = 1;
     if (CheckOption("histcc # set distinguishable histogram colors"))
     {
-        if (debug_draw) lk_note << "Make color distinguishable 2d-histograms" << endl;
+        if (debug_draw) lk_note << "    " << "Make color distinguishable 2d-histograms" << endl;
         countHistCC = 1;
         for (auto iObj=0; iObj<numObjects; ++iObj) {
             auto obj = At(iObj);
@@ -555,7 +555,7 @@ void LKDrawing::Draw(Option_t *option)
                 name = Form("%s_%s",fMainHist->GetName(),name.Data());
             }
             auto idx = IndexOf(fMainHist);
-            if (debug_draw) lk_note << "Cloning and replacing main histogram to new " << name << " at " << idx << endl;
+            if (debug_draw) lk_note << "    " << "Cloning and replacing main histogram to new " << name << " at " << idx << endl;
             fMainHist = (TH1*) fMainHist -> Clone(name);
             AddAt(fMainHist,idx);
         }
@@ -587,13 +587,13 @@ void LKDrawing::Draw(Option_t *option)
                 }
             }
             autoMax = autoMax*1.15;
-            if (debug_draw) lk_note << "auto-max: " << autoMax << endl;
+            if (debug_draw) lk_note << "    " << "auto-max: " << autoMax << endl;
             fMainHist -> SetMaximum(autoMax);
         }
     }
     else if (create_gframe)
     {
-        if (debug_draw) lk_note << "Creating frame" << endl;
+        if (debug_draw) lk_note << "    " << "Creating frame" << endl;
         fMainHist = MakeGraphFrame();
         fTitleArray.push_back("");
         fDrawOptionArray.push_back("");
@@ -677,7 +677,7 @@ void LKDrawing::Draw(Option_t *option)
         if (iObj>0  && drawOption.Index("same")<0)  drawOption = drawOption + " same";
         if (drawOption.Index("drawx")==0) {
             if (debug_draw)
-                lk_note << "Skipping " << nameObj << " (" << drawOption << ")" << endl;
+                lk_note << "    " << "Skipping " << nameObj << " (" << drawOption << ")" << endl;
             continue;
         }
         if (drawOption.Index("legendx")>=0) drawOption.ReplaceAll("legendx","");
@@ -706,19 +706,19 @@ void LKDrawing::Draw(Option_t *option)
         if (obj->InheritsFrom(TGraph::Class())) {
             if (((TGraph*)obj)->GetN()==0) {
                 if (debug_draw)
-                    lk_note << "Skipping because no points in " << nameObj << " (" << drawOption << ")" << endl;
+                    lk_note << "    " << "Skipping because no points in " << nameObj << " (" << drawOption << ")" << endl;
                 continue;
             }
         }
         if (obj->InheritsFrom(TCut::Class())||obj->InheritsFrom(TCutG::Class())) {
             if (debug_draw)
-                lk_note << "Skipping cut " << nameObj << " (" << drawOption << ")" << endl;
+                lk_note << "    " << "Skipping cut " << nameObj << " (" << drawOption << ")" << endl;
             continue;
         }
         if (merge_pvtt_stats && obj->InheritsFrom(TPaveText::Class())) {
             listOfPaveTexts.push_back((TPaveText*)obj);
             if (debug_draw)
-                lk_note << "Skipping " << nameObj << " to merge with stats (" << drawOption << ")" << endl;
+                lk_note << "    " << "Skipping " << nameObj << " to merge with stats (" << drawOption << ")" << endl;
             continue;
         }
         if (obj->InheritsFrom(TH1::Class()) || obj->InheritsFrom(TGraph::Class()))
@@ -736,12 +736,12 @@ void LKDrawing::Draw(Option_t *option)
             }
         }
         if (debug_draw)
-            lk_note << "Draw(" << iObj << "): " << nameObj << " (" << drawOption0 << ") -> (" << drawOption << ")" << endl;
+            lk_note << "    " << "Draw(" << iObj << "): " << nameObj << " (" << drawOption0 << ") -> (" << drawOption << ")" << endl;
         obj -> Draw(drawOption);
     }
     //fRM -> Stop(12);
 
-    if (debug_draw) lk_note << "Taking care of after-draw drawings..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of after-draw drawings..." << endl;
     //fRM -> Start(13);
     while ((countAfterDraw--)>0) {
         auto obj = afterDrawObjects.back();
@@ -749,7 +749,7 @@ void LKDrawing::Draw(Option_t *option)
         if (nameObj.IsNull()) nameObj = obj -> ClassName();
         auto drawOption2 = afterDrawOptions.back();
         if (debug_draw)
-            lk_note << nameObj << " (" << drawOption2 << ")" << endl;
+            lk_note << "    " << nameObj << " (" << drawOption2 << ")" << endl;
         obj -> Draw(drawOption2);
         afterDrawObjects.pop_back();
         //afterDrawOptions.pop_back();
@@ -758,7 +758,7 @@ void LKDrawing::Draw(Option_t *option)
     if (fCuts!=nullptr)
         fCuts -> Draw(x1,x2,y1,y2);
 
-    if (debug_draw) lk_note << "Taking care of stats box..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of stats box..." << endl;
     auto stats = MakeStats(fCvs);
     if (listOfPaveTexts.size()>0 && stats==nullptr)
     {
@@ -784,7 +784,7 @@ void LKDrawing::Draw(Option_t *option)
         }
     }
 
-    if (debug_draw) lk_note << "Taking care of legend..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of legend..." << endl;
     if (fLegend!=nullptr) {
         if (legend==nullptr) {
             legend = fLegend;
@@ -803,7 +803,7 @@ void LKDrawing::Draw(Option_t *option)
     fCvs -> Update();
     //fRM -> Stop(16);
 
-    if (debug_draw) lk_note << "Taking care of statsbox..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of statsbox..." << endl;
     //fRM -> Start(17);
     //ApplyStylePad(fCvs);
     ApplyStyleHist(fMainHist);
@@ -816,7 +816,7 @@ void LKDrawing::Draw(Option_t *option)
         statsbox = ApplyStyleStatsBox(fCvs,stats_corner,FindOptionInt("stats_fillstyle # set stats-box fill style",-1));
     }
     //if (statsbox!=nullptr) statsbox -> Draw();
-    if (debug_draw) lk_note << "Taking care of legend size..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of legend size..." << endl;
     if (legend!=nullptr) {
         if (optimize_legend_position && legend->GetX1()==0.3 && legend->GetX2()==0.3 && legend->GetY1()==0.15 && legend->GetY2()==0.15)
         {
@@ -825,12 +825,12 @@ void LKDrawing::Draw(Option_t *option)
             legend -> SetY1(0.1);
             legend -> SetY2(0.5);
             if (debug_draw)
-                lk_note << "Set legend xy12 to 0101" << endl;
+                lk_note << "    " << "Set legend xy12 to 0101" << endl;
         }
         //legend -> Draw();
         ApplyStyleLegend(legend, statsbox);
     }
-    if (debug_draw) lk_note << "Taking care of pave text ..." << endl;
+    if (debug_draw) lk_note << "    " << "Taking care of pave text ..." << endl;
     if (pvtt!=nullptr) {
         auto pave_corner = FindOptionInt("pave_corner # put pavetext at the pad corner 0(tr),1(tl),2(bl),3(br)",-1);
         if (pave_corner>=0)
@@ -841,7 +841,7 @@ void LKDrawing::Draw(Option_t *option)
     fCvs -> Update();
     //fRM -> Stop(17);
     //fRM -> Print();
-    if (debug_draw) lk_note << "End of Draw()!" << endl;
+    if (debug_draw) lk_note << "    " << "End of Draw()!" << endl;
 }
 
 bool LKDrawing::ApplyStyle(TString drawStyle)
