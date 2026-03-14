@@ -6,25 +6,27 @@ void test_attenuator()
     int constant = 1;
     int exponent = -3;
     double hole_diameter = 0.12;
-    double beam_radius = 5;
+    double beam_radius = 10;
     int beam_type = kUniform;
 
-    int gridType = 0;
+    int grid_pattern = 0;
     double attenuatorSize = 40;
-    double activeWidth = 36;
-    double activeHeight = 36;
+    double activeSize = 36;
+    double x_offset = 0.;
+    double y_offset = 0.;
+    double calculationRange = 1.;
 
     vector<LKAttenuationCalculator> calculator_list =
     {
-        LKAttenuationCalculator(constant=1, exponent=-3, hole_diameter, beam_radius, beam_type=kUniform,  gridType=0, attenuatorSize, activeWidth, activeHeight),
-        LKAttenuationCalculator(constant=5, exponent=-3, hole_diameter, beam_radius, beam_type=kUniform,  gridType=0, attenuatorSize, activeWidth, activeHeight),
-        LKAttenuationCalculator(constant=1, exponent=-2, hole_diameter, beam_radius, beam_type=kUniform,  gridType=0, attenuatorSize, activeWidth, activeHeight),
-        LKAttenuationCalculator(constant=1, exponent=-3, hole_diameter, beam_radius, beam_type=kGaussian, gridType=2, attenuatorSize, activeWidth, activeHeight),
+        LKAttenuationCalculator(constant=5, exponent=-4, hole_diameter, beam_radius, beam_type=kUniform,  grid_pattern=0, attenuatorSize, activeSize, x_offset, y_offset, calculationRange),
+        LKAttenuationCalculator(constant=5, exponent=-4, hole_diameter, beam_radius, beam_type=kUniform,  grid_pattern=0, attenuatorSize, activeSize, x_offset=0, y_offset=0.2, calculationRange),
+        LKAttenuationCalculator(constant=5, exponent=-4, hole_diameter, beam_radius=7, beam_type=kGaussian, grid_pattern=1, attenuatorSize, activeSize, x_offset, y_offset, calculationRange),
+        LKAttenuationCalculator(constant=5, exponent=-4, hole_diameter, beam_radius=7, beam_type=kGaussian, grid_pattern=2, attenuatorSize, activeSize, x_offset, y_offset, calculationRange),
     };
 
     auto top = new LKDrawingGroup("attenuator");
     for (auto calculator : calculator_list)
-        top -> Add(calculator.Run());
+        top -> Add(calculator.Run(1,1,1,0));
 
     top -> Draw();
     //top -> Save();

@@ -16,37 +16,40 @@ void LKAttenuationCalculator::SetParameters(int factor, int exponent, double hol
     else if (beam_type==kGauss2DBeamProfile) fBeamType = beam_type;
     else e_error << "beam_type should be 0(gaussian) or 1(uniform)" << endl;
 
-    TString attenuatorName = Form("Attn_%sxE%d",LKMisc::RemoveTrailing0(fFactor,true).Data(),fExponent);
-    TString beamName = "x";
-    if (fBeamType==kUniformBeamProfile) beamName = "Beam_uniform";
-    else if (fBeamType==kGauss2DBeamProfile) beamName = "Beam_gaussian";
-    beamName = beamName + "_R" + LKMisc::RemoveTrailing0(fBeamRadius,true);
-    TString geomName = Form("Geom_%d_%s_%sx%s", fGridType, LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data(), LKMisc::RemoveTrailing0(fActiveWidth,true).Data(), LKMisc::RemoveTrailing0(fActiveHeight,true).Data());
-    TString name = attenuatorName+"_"+beamName+"_"+geomName;
-    TString title = Form("fc=%d, ex=%d, hd=%.2f, br=%.2f, by=%d, gt=%d, as=%.2f, aw=%.2f, ah=%.2f",fFactor,fExponent,fHoleDiameter,fBeamRadius,fBeamType,fGridType,fAttenuatorSize,fActiveWidth,fActiveHeight);
-    SetNameTitle(name,title);
+    SetNameTitleAuto();
 }
 
-void LKAttenuationCalculator::SetGeometricalParameters(int gridType, double attenuatorSize, double activeWidth, double activeHeight)
+void LKAttenuationCalculator::SetGeometricalParameters(int grid_pattern, double attenuatorSize, double activeWidth, double hole_x_offset, double hole_y_offset)
 {
-    fGridType       = gridType;
+    fGridPattern    = grid_pattern;
     fAttenuatorSize = attenuatorSize;
-    fActiveWidth    = activeWidth;
-    fActiveHeight   = activeHeight;
+    fActiveSize     = activeWidth;
+    if (hole_x_offset>=0&&hole_x_offset<1) fHoleXOffsetInR = hole_x_offset;
+    else e_error << "hole x offset should be 0<=offset<1" << endl;
+    if (hole_y_offset>=0&&hole_y_offset<1) fHoleYOffsetInR = hole_y_offset;
+    else e_error << "hole y offset should be 0<=offset<1" << endl;
 
+    SetNameTitleAuto();
+}
+
+void LKAttenuationCalculator::SetNameTitleAuto()
+{
     TString attenuatorName = Form("Attn_%sxE%d",LKMisc::RemoveTrailing0(fFactor,true).Data(),fExponent);
-    TString beamName = "x";
-    if (fBeamType==kUniformBeamProfile) beamName = "Beam_uniform";
-    else if (fBeamType==kGauss2DBeamProfile) beamName = "Beam_gaussian";
+    TString beamName = "_x";
+    if (fBeamType==kUniformBeamProfile) beamName = "_Beam_uniform";
+    else if (fBeamType==kGauss2DBeamProfile) beamName = "_Beam_gaussian";
     beamName = beamName + "_R" + LKMisc::RemoveTrailing0(fBeamRadius,true);
-    TString geomName = Form("Geom_%d_%s_%sx%s", fGridType, LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data(), LKMisc::RemoveTrailing0(fActiveWidth,true).Data(), LKMisc::RemoveTrailing0(fActiveHeight,true).Data());
-    TString name = attenuatorName+"_"+beamName+"_"+geomName;
-    TString title = Form("fc=%d, ex=%d, hd=%.2f, br=%.2f, by=%d, gt=%d, as=%.2f, aw=%.2f, ah=%.2f",fFactor,fExponent,fHoleDiameter,fBeamRadius,fBeamType,fGridType,fAttenuatorSize,fActiveWidth,fActiveHeight);
+    TString geomName = Form("_Geom_%d_%s_%sx%s", fGridPattern, LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data(), LKMisc::RemoveTrailing0(fActiveSize,true).Data(), LKMisc::RemoveTrailing0(fActiveSize,true).Data());
+    TString offsetName;
+    if (fHoleXOffsetInR>0||fHoleYOffsetInR>0) offsetName = Form("_Offset_%s_%s",LKMisc::RemoveTrailing0(100*fHoleXOffsetInR,true).Data(),LKMisc::RemoveTrailing0(100*fHoleYOffsetInR,true).Data());
+    TString name = attenuatorName+beamName+geomName+offsetName;
+    TString title = Form("fc=%d, ex=%d, hd=%.2f, br=%.2f, by=%d, gt=%d, as=%.2f, aw=%.2f, ah=%.2f, ox=%.2f, oy=%.2f",fFactor,fExponent,fHoleDiameter,fBeamRadius,fBeamType,fGridPattern,fAttenuatorSize,fActiveSize,fActiveSize,fHoleXOffsetInR,fHoleYOffsetInR);
     SetNameTitle(name,title);
 }
 
-void LKAttenuationCalculator::SetCalculationParameters(double efficiencyRange1, double efficiencyRange2, double beamRadiusToSigma, int numEvaluationStepsInX, int numEvaluationStepsInY)
+void LKAttenuationCalculator::SetCalculationParameters(double calculationRange, double efficiencyRange1, double efficiencyRange2, double beamRadiusToSigma, int numEvaluationStepsInX, int numEvaluationStepsInY)
 {
+    fCalculationRange      = calculationRange;
     fEfficiencyRange1      = efficiencyRange1;
     fEfficiencyRange2      = efficiencyRange2;
     fBeamRadiusToSigma     = beamRadiusToSigma;
@@ -54,22 +57,26 @@ void LKAttenuationCalculator::SetCalculationParameters(double efficiencyRange1, 
     fNumEvaluationStepsInY = numEvaluationStepsInY;
 }
 
-LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficiency, bool add_1d, bool add_2d)
+LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool add_2d, bool print_holes)
 {
     double attenuator_half = 0.5*fAttenuatorSize;
-    double attenuator_radius = 0.5*fActiveWidth; // radius of active attenuator area (mm)
+    double attenuator_radius = 0.5*fActiveSize; // radius of active attenuator area (mm)
 
     auto drawings = new LKDrawingGroup(fName);
 
-    auto x0     = 0.5*(fAttenuatorSize - fActiveWidth);
-    auto y0     = 0.5*(fAttenuatorSize - fActiveHeight);
+    auto x0     = 0.5*(fAttenuatorSize - fActiveSize);
+    auto y0     = 0.5*(fAttenuatorSize - fActiveSize);
     auto area_h = 0.5*fHoleDiameter*0.5*fHoleDiameter*TMath::Pi();
-    auto area_a = fActiveWidth*fActiveHeight;
+    auto area_a = fActiveSize*fActiveSize;
     auto x_dist = sqrt(2*area_h/sqrt(3)/fAttenuation);
     auto y_dist = sqrt(3)*x_dist/2;
-    auto ny     = int(fActiveHeight/y_dist)+1;
-    auto nx1    = int(fActiveWidth/x_dist)+1;
+    auto ny     = int(fActiveSize/y_dist)+1;
+    auto nx1    = int(fActiveSize/x_dist)+1;
     auto nx     = nx1;
+
+    auto area_c = TMath::Pi()*fActiveSize*fActiveSize/4;
+    nx = nx;
+    ny = ny;
 
     vector<TVector3> holePositions;
     auto draw_attenuator_sketch = drawings -> CreateDrawing(Form("draw_%s_sketch",fName.Data()),add_sketch);
@@ -107,20 +114,22 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
     double xi = x0+dxi;
     double yi = y0+dyi;
     int countY = 0;
-    for (auto iy=0; iy<ny; ++iy)
+    for (auto iy=-1; iy<ny+1; ++iy)
     {
         nx = nx1;
         //if (iy%2==1) nx = nx2;
         double yh = yi + iy*y_dist;
+        yh = yh + fHoleYOffsetInR*2*y_dist;
         bool firstX = true;
         TString noteX;
         double xh1, xh2;
         int countX = 0;
-        for (auto ix=0; ix<nx; ++ix)
+        for (auto ix=-1; ix<nx+1; ++ix)
         {
             double xh = xi + ix*x_dist;
-            if (iy%2==fGridType) xh = xh + 0.5*x_dist;
-            if (xh>x0+fActiveWidth) continue;
+            if (iy%2==fGridPattern) xh = xh + 0.5*x_dist;
+            xh = xh + fHoleXOffsetInR*x_dist;
+            if (xh>x0+fActiveSize) continue;
             if ((attenuator_half-xh)*(attenuator_half-xh)+(attenuator_half-yh)*(attenuator_half-yh)>attenuator_radius*attenuator_radius) continue;
             if (firstX) {
                 firstX = false;
@@ -134,24 +143,18 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
         }
         if (countX>0) countY++;
     }
+    int num_holes = holePositions.size();
 
     if (graph_holes->GetN()>800) { graph_holes -> SetMarkerStyle(7); graph_holes -> SetMarkerSize(1); }
     if (graph_holes->GetN()>400) graph_holes -> SetMarkerSize(0.1);
     if (graph_holes->GetN()>200) graph_holes -> SetMarkerSize(0.2);
+    if (graph_holes->GetN()>100) graph_holes -> SetMarkerSize(0.3);
+    if (graph_holes->GetN()>50 ) graph_holes -> SetMarkerSize(0.4);
+    else graph_holes -> SetMarkerSize(0.5);
     draw_attenuator_sketch -> Add(graph_holes,"samep");
 
-    TString title = Form("A=%dx10^{%d}, #phi_{hole}=%.2f, n_{hole}=%d, r_{beam}=%.2f",fFactor,fExponent,fHoleDiameter,int(holePositions.size()),fBeamRadius);
+    TString title = Form("A=%dx10^{%d}, #phi_{hole}=%.2f, n_{hole}=%d, r_{beam}=%.2f",fFactor,fExponent,fHoleDiameter,num_holes,fBeamRadius);
     hist_attenuator -> SetTitle(title);
-
-    //auto draw_efficiency_all = drawings -> CreateDrawing(Form("draw_%s_1d",fName.Data()),add_efficiency);
-    //draw_efficiency_all -> SetCanvasMargin(0.12,0.12,0.12,0.12);
-    //draw_efficiency_all -> SetPaveDx(0.5);
-    //draw_efficiency_all -> SetPaveLineDy(0.06);
-    //draw_efficiency_all -> SetStatsFillStyle(0);
-    //draw_efficiency_all -> SetLegendBelowStats();
-    //auto lg_efficiency_all = new TLegend();
-    //lg_efficiency_all -> AddEntry((TObject*)0,Form("%dx10^{%d}, #phi=%.2f, r=%.2f",fFactor,fExponent,fHoleDiameter,fBeamRadius),"");
-    //lg_efficiency_all -> SetFillStyle(0);
 
     auto draw_efficiency_2d = drawings -> CreateDrawing(Form("draw_%s_2d",fName.Data()),add_2d);
     draw_efficiency_2d -> SetCanvasMargin(0.115,0.14,0.125,0.13);
@@ -167,12 +170,12 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
     double xs2 = attenuator_half + 0.5*x_dist;
     double ys1 = attenuator_half - 0.5*y_dist;
     double ys2 = attenuator_half + 0.5*y_dist;
-    //if (use_larger_beam_center_range) {
-    //    xs1 = attenuator_half - 1.0*x_dist;
-    //    xs2 = attenuator_half + 1.0*x_dist;
-    //    ys1 = attenuator_half - 1.0*y_dist;
-    //    ys2 = attenuator_half + 1.0*y_dist;
-    //}
+    if (fCalculationRange>0.5) {
+        xs1 = attenuator_half - fCalculationRange*x_dist;
+        xs2 = attenuator_half + fCalculationRange*x_dist;
+        ys1 = attenuator_half - fCalculationRange*y_dist;
+        ys2 = attenuator_half + fCalculationRange*y_dist;
+    }
     graph_sim_center_range -> SetPoint(0,xs1,ys1);
     graph_sim_center_range -> SetPoint(1,xs1,ys2);
     graph_sim_center_range -> SetPoint(2,xs2,ys2);
@@ -180,11 +183,11 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
     graph_sim_center_range -> SetPoint(4,xs1,ys1);
     int count = 0;
     TString hname2 = Form("hist_%s_efficiency",fName.Data());
-    TString title2 = Form("A=%dx10^{%d}, #phi=%.2f, n_{hole}=%d, r_{beam}=%.2f",fFactor,fExponent,fHoleDiameter,int(holePositions.size()),fBeamRadius);
+    TString title2 = Form("A=%dx10^{%d}, #phi=%.2f, n_{hole}=%d, r_{beam}=%.2f",fFactor,fExponent,fHoleDiameter,num_holes,fBeamRadius);
     TH1D *hist_efficiency;
     if (fBeamType==kUniformBeamProfile) hist_efficiency = new TH1D(hname2+"_u_bt"+fBeamType+"_1d",title2+Form(";Attenuation / %dx10^{%d}",fFactor,fExponent),100,fEfficiencyRange1,fEfficiencyRange2);
     if (fBeamType==kGauss2DBeamProfile) hist_efficiency = new TH1D(hname2+"_g_bt"+fBeamType+"_1d",title2+Form(";Attenuation / %dx10^{%d}",fFactor,fExponent),100,fEfficiencyRange1,fEfficiencyRange2);
-    hist_efficiency -> SetStats(111111);
+    hist_efficiency -> SetStats(111110);
     if (fBeamType==kGauss2DBeamProfile) hist_efficiency -> SetLineColor(kRed);
     auto histSampleCount2 = new TH2D(hname2+"_bt"+fBeamType+"_2d",title2+";beam-center-x (mm); beam-center-y (mm)",fNumEvaluationStepsInX,xs1,xs2,fNumEvaluationStepsInY,ys1,ys2);
     histSampleCount2 -> SetContour(200);
@@ -275,6 +278,7 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
     draw_efficiency_1d -> SetLegendBelowStats();
     draw_efficiency_1d -> Add(hist_efficiency);
     draw_efficiency_1d -> Add(lg_efficiency_1d);
+    draw_efficiency_1d -> SetOptStat(111110);
 
     double Am = fAttenuation * hist_efficiency -> GetMean();
     double As = fAttenuation * hist_efficiency -> GetStdDev();
@@ -283,9 +287,8 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
     e_info << fName << endl;
     e_cout << "== Input" << endl;
     e_cout << Form("   Desired attenuation A0 : %dx10^{%d} (%s)",fFactor,fExponent,LKMisc::RemoveTrailing0(fAttenuation,true).Data()) << endl;
-
     e_cout << Form("   Attenuator frame area  : %s mm x %s mm", LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data(),LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data()) << endl;
-    e_cout << Form("   Attenuator active area : %s mm x %s mm", LKMisc::RemoveTrailing0(fActiveWidth,true).Data(),   LKMisc::RemoveTrailing0(fActiveHeight,true).Data()) << endl;
+    e_cout << Form("   Attenuator active area : %s mm x %s mm", LKMisc::RemoveTrailing0(fActiveSize,true).Data(),   LKMisc::RemoveTrailing0(fActiveSize,true).Data()) << endl;
     e_cout << "   Attenuator hole diameter = " << fHoleDiameter << " mm" << endl;
     if (fBeamType==kUniformBeamProfile) {
         e_cout << "   Beam profile : Uniform" << endl;
@@ -296,18 +299,30 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_efficienc
         e_cout << "   Beam sigma   : " << fBeamRadiusToSigma*fBeamRadius << " mm" << endl;
         e_cout << "   Beam " << fBeamRadiusToSigma << "*sigma : " << fBeamRadius << " mm" << endl;
     }
-    e_cout << "   Hole pattern type : " << fGridType << endl;
+    e_cout << "   Hole grid pattern type : " << fGridPattern << endl;
     e_cout << "   Attenuation calculation area  : " << Form("x=(%f,%f),y=(%f,%f)",xs1,xs2,ys1,ys2) << endl;
     e_cout << "   Attenuation calculation steps : " << fNumEvaluationStepsInX << " x " << fNumEvaluationStepsInY << endl;
-    e_cout << "   Number of holes : " << holePositions.size() << endl;
+    e_cout << "   Number of holes : " << num_holes << endl;
     e_cout << "== Output" << endl;
+    e_cout << "   x-distance between holes : " << x_dist << " mm" << endl;
+    e_cout << "   y-distance between holes : " << y_dist << " mm" << endl;
+    e_cout << "   Area of the active circle: " << area_c << " mm2" << endl;
+    e_cout << "   Area of the through hole : " << area_h << " mm2" << endl;
+    e_cout << "   Area of the sum of holes : " << area_h*num_holes << " mm2" << endl;
     e_cout << "   Attenuation average value Am : " << Am << endl;
     e_cout << "   Attenuation std-dev value As : " << As << endl;
     e_cout << "   Attenuation efficiency Am/A0 : " << Am/fAttenuation << endl;
     e_cout << "   Attenuation error      As/A0 : " << As/fAttenuation << endl;
 
-    drawings -> SetCanvasSize(1500,500);
-    drawings -> SetCanvasDivision(3,1);
+    if (print_holes) {
+        e_cout << "== Hole positions" << endl;
+        for (auto position : holePositions)
+            e_cout << position.X() << ", " << position.Y() << endl;
+    }
+
+    int countDrawings = int(add_sketch) + int(add_1d) + int(add_2d);
+    drawings -> SetCanvasSize(countDrawings*500,500);
+    drawings -> SetCanvasDivision(countDrawings,1);
     return drawings;
 }
 

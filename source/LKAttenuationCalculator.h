@@ -17,20 +17,22 @@ class LKAttenuationCalculator : public TNamed
         LKAttenuationCalculator() {}
         LKAttenuationCalculator(
                 int factor, int exponent, double hole_diameter, double beam_radius, int beam_type,
-                int gridType, double attenuatorSize, double activeWidth, double activeHeight,
-                double efficiencyRange1=0.7, double efficiencyRange2=1.3, double beamRadiusToSigma=0.3, int numEvaluationStepsInX=200, int numEvaluationStepsInY=200
+                int grid_pattern, double attenuatorSize, double activeWidth, double hole_x_offset=0., double hole_y_offset=0.,
+                double calculationRange=0.5, double efficiencyRange1=0.7, double efficiencyRange2=1.3, double beamRadiusToSigma=0.3, int numEvaluationStepsInX=200, int numEvaluationStepsInY=200
                 )
         {
             SetParameters(factor, exponent, hole_diameter, beam_radius, beam_type);
-            SetGeometricalParameters(gridType, attenuatorSize, activeWidth, activeHeight);
-            SetCalculationParameters(efficiencyRange1, efficiencyRange2, beamRadiusToSigma, numEvaluationStepsInX, numEvaluationStepsInY);
+            SetGeometricalParameters(grid_pattern, attenuatorSize, activeWidth, hole_x_offset, hole_y_offset);
+            SetCalculationParameters(calculationRange, efficiencyRange1, efficiencyRange2, beamRadiusToSigma, numEvaluationStepsInX, numEvaluationStepsInY);
         }
         ~LKAttenuationCalculator() {}
 
+        void SetNameTitleAuto();
+
         void SetParameters(int factor, int exponent, double hole_diameter, double beam_radius, int beam_type);
-        void SetGeometricalParameters(int gridType, double attenuatorSize, double activeWidth, double activeHeight);
-        void SetCalculationParameters(double efficiencyRange1, double efficiencyRange2, double beamRadiusToSigma, int numEvaluationStepsInX, int numEvaluationStepsInY);
-        LKDrawingGroup* Run(bool add_sketch=true, bool add_efficiency=true, bool add_1d=true, bool add_2d=true);
+        void SetGeometricalParameters(int grid_pattern, double attenuatorSize, double activeWidth, double hole_x_offset, double hole_y_offset);
+        void SetCalculationParameters(double calculationRange, double efficiencyRange1, double efficiencyRange2, double beamRadiusToSigma, int numEvaluationStepsInX, int numEvaluationStepsInY);
+        LKDrawingGroup* Run(bool add_sketch=true, bool add_1d=true, bool add_2d=true, bool print_holes=false);
 
         double CircleIntersectionArea(double x1, double y1, double r1, double x2, double y2, double r2);
         const char* BeamTypeString(int beam_type);
@@ -53,11 +55,13 @@ class LKAttenuationCalculator : public TNamed
 
         double  fAttenuation;
 
-        int    fGridType = 0; // Pattern of the holes (0,1,2)
-        double fAttenuatorSize = 40; //< width of attenuator (mm)
-        double fActiveWidth = 36; //< width of active attenuator area (mm)
-        double fActiveHeight = 36; //< height of active attenuator area (mm)
+        int    fGridPattern = 0; // Pattern of the holes (0,1,2)
+        double fAttenuatorSize = 40; //< size of attenuator (mm)
+        double fActiveSize = 36; //< size of active attenuator area (mm)
+        double fHoleXOffsetInR = 0.;
+        double fHoleYOffsetInR = 0.;
 
+        double fCalculationRange = 0.50;
         double fEfficiencyRange1 = 0.70; //< lower bound range of efficiency histogram.
         double fEfficiencyRange2 = 1.30; //< higher bound of efficiency histogram.
         int    fNumEvaluationStepsInX = 200; //< Number of attenuation evaluation points through x
