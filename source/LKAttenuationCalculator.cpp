@@ -8,6 +8,7 @@ void LKAttenuationCalculator::SetParameters(int factor, int exponent, double hol
     fFactor = factor;
     fExponent = exponent;
     fHoleDiameter = hole_diameter;
+    fHoleDiameterCalc = hole_diameter;
     fBeamRadius = beam_radius;
     fAttenuation = fFactor * std::pow(10.0, fExponent);
 
@@ -159,8 +160,9 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool 
     auto draw_efficiency_2d = drawings -> CreateDrawing(Form("draw_%s_2d",fName.Data()),add_2d);
     draw_efficiency_2d -> SetCanvasMargin(0.115,0.14,0.125,0.13);
 
-    auto graph_circle_0 = NewGraph("graph_circle_0",20,0.6,kBlue);
+    auto graph_circle_u = NewGraph("graph_circle_u",20,0.6,kBlue);
     auto graph_circle_r = NewGraph("graph_circle_r"); graph_circle_r -> SetLineColor(kBlue);
+    auto graph_circle_g = NewGraph("graph_circle_g",20,0.6,kRed);
     auto graph_circle_3 = NewGraph("graph_circle_3"); graph_circle_3 -> SetLineColor(kRed);
     auto graph_circle_2 = NewGraph("graph_circle_2"); graph_circle_2 -> SetLineColor(kRed);
     auto graph_circle_1 = NewGraph("graph_circle_1"); graph_circle_1 -> SetLineColor(kRed);
@@ -207,8 +209,8 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool 
                 if ( ((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2)) > fBeamRadius*fBeamRadius)
                     continue;
                 double value = 0;
-                if (fBeamType==kUniformBeamProfile) value = CircleIntersectionArea(x1, y1, fBeamRadius, x2, y2, 0.5*fHoleDiameter);
-                if (fBeamType==kGauss2DBeamProfile) value = IntegrateGaussian2DFaster(x1, y1, fBeamRadiusToSigma*fBeamRadius, fBeamRadiusToSigma*fBeamRadius, x2, y2, 0.5*fHoleDiameter);
+                if (fBeamType==kUniformBeamProfile) value = CircleIntersectionArea(x1, y1, fBeamRadius, x2, y2, 0.5*fHoleDiameterCalc);
+                if (fBeamType==kGauss2DBeamProfile) value = IntegrateGaussian2DFaster(x1, y1, fBeamRadiusToSigma*fBeamRadius, fBeamRadiusToSigma*fBeamRadius, x2, y2, 0.5*fHoleDiameterCalc);
                 total += value;
             }
             if (fBeamType==kUniformBeamProfile) total = total / (TMath::Pi()*fBeamRadius*fBeamRadius);
@@ -220,13 +222,14 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool 
 
             if ((ix==0 && iy==0))
             {
-                graph_circle_0 -> SetPoint(graph_circle_0->GetN(),x1,y1);
+                graph_circle_u -> SetPoint(graph_circle_u->GetN(),x1,y1);
                 for (auto i=0; i<=100; ++i) {
                     graph_circle_r -> SetPoint(graph_circle_r->GetN(), fBeamRadius*3*fBeamRadiusToSigma*cos(i*TMath::Pi()/50)+x1, fBeamRadius*3*fBeamRadiusToSigma*sin(i*TMath::Pi()/50)+y1);
                 }
             }
             else if ((ix==fNumEvaluationStepsInX-1 && iy==fNumEvaluationStepsInY-1))
             {
+                graph_circle_g -> SetPoint(graph_circle_g->GetN(),x1,y1);
                 for (auto i=0; i<=100; ++i) {
                     graph_circle_3 -> SetPoint(graph_circle_3->GetN(), fBeamRadius*3*fBeamRadiusToSigma*cos(i*TMath::Pi()/50)+x1, fBeamRadius*3*fBeamRadiusToSigma*sin(i*TMath::Pi()/50)+y1);
                     graph_circle_2 -> SetPoint(graph_circle_2->GetN(), fBeamRadius*2*fBeamRadiusToSigma*cos(i*TMath::Pi()/50)+x1, fBeamRadius*2*fBeamRadiusToSigma*sin(i*TMath::Pi()/50)+y1);
@@ -242,8 +245,9 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool 
     graph_sim_center -> SetMarkerStyle(20);
     graph_sim_center -> SetMarkerSize(0.6);
     graph_sim_center -> SetMarkerColor(kRed);
-    if (fBeamType==kUniformBeamProfile) draw_attenuator_sketch -> Add(graph_circle_0,"samel");
+    if (fBeamType==kUniformBeamProfile) draw_attenuator_sketch -> Add(graph_circle_u,"samep");
     if (fBeamType==kUniformBeamProfile) draw_attenuator_sketch -> Add(graph_circle_r,"samel");
+    if (fBeamType==kGauss2DBeamProfile) draw_attenuator_sketch -> Add(graph_circle_g,"samep");
     if (fBeamType==kGauss2DBeamProfile) draw_attenuator_sketch -> Add(graph_circle_3,"samel");
     if (fBeamType==kGauss2DBeamProfile) draw_attenuator_sketch -> Add(graph_circle_2,"samel");
     if (fBeamType==kGauss2DBeamProfile) draw_attenuator_sketch -> Add(graph_circle_1,"samel");
@@ -290,6 +294,7 @@ LKDrawingGroup* LKAttenuationCalculator::Run(bool add_sketch, bool add_1d, bool 
     e_cout << Form("   Attenuator frame area  : %s mm x %s mm", LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data(),LKMisc::RemoveTrailing0(fAttenuatorSize,true).Data()) << endl;
     e_cout << Form("   Attenuator active area : %s mm x %s mm", LKMisc::RemoveTrailing0(fActiveSize,true).Data(),   LKMisc::RemoveTrailing0(fActiveSize,true).Data()) << endl;
     e_cout << "   Attenuator hole diameter = " << fHoleDiameter << " mm" << endl;
+    e_cout << "   Attenuator hole diameter (after) = " << fHoleDiameterCalc << " mm" << endl;
     if (fBeamType==kUniformBeamProfile) {
         e_cout << "   Beam profile : Uniform" << endl;
         e_cout << "   Beam radius  : " << fBeamRadius << " mm" << endl;

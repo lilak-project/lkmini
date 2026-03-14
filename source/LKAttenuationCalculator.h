@@ -17,12 +17,12 @@ class LKAttenuationCalculator : public TNamed
         LKAttenuationCalculator() {}
         LKAttenuationCalculator(
                 int factor, int exponent, double hole_diameter, double beam_radius, int beam_type,
-                int grid_pattern, double attenuatorSize, double activeWidth, double hole_x_offset=0., double hole_y_offset=0.,
+                int grid_pattern, double attenuatorSize, double activeSize, double hole_x_offset=0., double hole_y_offset=0.,
                 double calculationRange=0.5, double efficiencyRange1=0.7, double efficiencyRange2=1.3, double beamRadiusToSigma=0.3, int numEvaluationStepsInX=200, int numEvaluationStepsInY=200
                 )
         {
             SetParameters(factor, exponent, hole_diameter, beam_radius, beam_type);
-            SetGeometricalParameters(grid_pattern, attenuatorSize, activeWidth, hole_x_offset, hole_y_offset);
+            SetGeometricalParameters(grid_pattern, attenuatorSize, activeSize, hole_x_offset, hole_y_offset);
             SetCalculationParameters(calculationRange, efficiencyRange1, efficiencyRange2, beamRadiusToSigma, numEvaluationStepsInX, numEvaluationStepsInY);
         }
         ~LKAttenuationCalculator() {}
@@ -30,8 +30,9 @@ class LKAttenuationCalculator : public TNamed
         void SetNameTitleAuto();
 
         void SetParameters(int factor, int exponent, double hole_diameter, double beam_radius, int beam_type);
-        void SetGeometricalParameters(int grid_pattern, double attenuatorSize, double activeWidth, double hole_x_offset, double hole_y_offset);
+        void SetGeometricalParameters(int grid_pattern, double attenuatorSize, double activeSize, double hole_x_offset, double hole_y_offset);
         void SetCalculationParameters(double calculationRange, double efficiencyRange1, double efficiencyRange2, double beamRadiusToSigma, int numEvaluationStepsInX, int numEvaluationStepsInY);
+        void SetHoleDiameterForCalculation(double hole_diameter) { fHoleDiameterCalc = hole_diameter; }
         LKDrawingGroup* Run(bool add_sketch=true, bool add_1d=true, bool add_2d=true, bool print_holes=false);
 
         double CircleIntersectionArea(double x1, double y1, double r1, double x2, double y2, double r2);
@@ -52,6 +53,7 @@ class LKAttenuationCalculator : public TNamed
         int    fExponent;
         double fBeamRadius;
         double fHoleDiameter;
+        double fHoleDiameterCalc;
 
         double  fAttenuation;
 
